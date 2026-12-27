@@ -31,3 +31,8 @@ footer{position:fixed;bottom:0;left:0;right:0;background:var(--n);color:var(--cr
 #ticker{display:inline-block;padding-left:100%;animation:tick 20s linear infinite}@keyframes tick{to{transform:translateX(-100%)}}footer:active #ticker{animation-play-state:paused}
 .tiles span{color:var(--co);font-weight:700}.chips button{text-transform:capitalize;border-radius:30px}#toast{bottom:60px}
 @media(prefers-reduced-motion:reduce){footer{white-space:pre-wrap}#ticker{padding:0 10px}}
+textarea{font:inherit;width:100%;padding:9px 12px;border-radius:9px;border:1px solid #c9c4c4;margin:4px 0}
+.card small{display:block}.opt{display:block;padding:8px 10px;margin:4px 0;border:1px solid #d9d3d3;border-radius:9px}.opt input{width:auto;margin:0 8px 0 0;accent-color:var(--co)}
+.req{color:var(--co)}input:focus,select:focus,textarea:focus{outline:2px solid var(--co)}input[readonly]{background:var(--cr)}
+.grid{border-collapse:collapse;width:100%}.grid th{background:var(--n);color:#fff;text-align:left;padding:8px 10px;white-space:nowrap}
+.grid td{border:1px solid #d9d3d3;padding:4px 8px;background:#fff;color:#14213d;white-space:nowrap}.grid td input{min-width:90px;margin:0}

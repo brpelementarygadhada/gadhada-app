@@ -45,7 +45,7 @@ function embed(u){let m;
   if(u.includes('/forms/'))return u+(u.includes('?')?'&':'?')+'embedded=true';
   return u}
 const link=(u,t)=>`<a class="btn alt" target="_blank" rel="noopener" href="${esc(u)}">${t}</a>`;
-const frame=u=>`${link(u,'Open in new tab')}<iframe src="${esc(embed(u))}"></iframe>`;
+const frame=(u,hide)=>`${hide?'':link(u,'Open in new tab')}<iframe src="${esc(embed(u))}"></iframe>`;
 const menu=()=>[['home','🏠','Home'],['forms','📝','Forms'],['events','📅','Events'],['albums','📷','Albums'],boss()&&['add','➕','Add new'],role()==='admin'&&['news','📢','News'],role()==='admin'&&['passwords','👥','Users'],['profile','👤','Profile'],['account','🔒','Change password']].filter(Boolean);
 const where=m=>m.role==='teacher'?D.schools[m.school]:m.role==='admin'?'Block office':m.role==='school'?cname(m.cluster):'Cluster';
 
@@ -64,10 +64,14 @@ const pages={
   item(id){const i=D.items.find(x=>x.id===id);if(!i)return 'Not found';
     const me=mine(i), head=`<h2>${esc(i.title)}</h2>`;
     if(i.type==='file')return head+(me&&!i.closed?`<div class="card">Choose a file (PDF, photo, Word, Excel; up to 5 MB)<input type="file" id="f" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.xls,.xlsx"><button onclick="upload('${id}')">Upload</button></div>`:'')+(i.url?link(i.url,'Download format'):'')+`<div>${files(id,D.me.id)}</div>`;
+    if(i.type==='sheet'){if(!me&&!i.mine)return head+'<p>Tap Status on the Forms page to see who has filled it.</p>';
+      setTimeout(()=>loadRow(id));return head+(i.mine?link(i.url,'Open in Google Sheets'):'')+'<div class="card" id="sheetrow">Loading…</div>';}
+    if(i.type==='form'&&me&&!i.closed&&i.source&&!i.ext){setTimeout(()=>loadForm(id));
+      return head+`<button class="ghost" onclick="answers('${id}')">What I filled</button><div id="ans"></div><div id="gform"><div class="card">Loading form…</div></div>`;}
     const tools=me?`${i.closed?'':`<button onclick="mark('${id}')">✅ I have filled it</button>`}${i.source||i.type==='sheet'?`<button class="ghost" onclick="answers('${id}')">What I filled</button>`:''}<div id="ans"></div>`:'';
     if(!i.url)return head+'<p>This is closed.</p>'+tools;
     const u=i.url.replace(/\{ID\}|%7BID%7D/g,encodeURIComponent(D.me.id));
-    return head+tools+(i.ext?`<p>This form uploads files. It opens in Google; sign in with a Google account.</p>${link(u,'Open form')}`:frame(u))},
+    return head+tools+(i.ext?`<p>This form uploads files. It opens in Google; sign in with a Google account.</p>${link(u,'Open form')}`:frame(u,!i.mine))},
   status(id){const i=D.items.find(x=>x.id===id);if(!i)return 'Not found';
     const t=targets(i), pend=t.filter(s=>!done(id,s.id)).length;
     return `<h2>${esc(i.title)}</h2><p>✅ ${t.length-pend} filled, 🕒 ${pend} pending</p>
@@ -137,6 +141,26 @@ async function forgot(){const id=$('#uid').value.trim();if(!id)return toast('Typ
 async function changePw(){await api('password',{old:$('#old').value,pw:$('#pw').value});toast('Password changed');await load();go('home')}
 async function setpw(id){const pw=prompt('New password for '+id);if(pw){await api('setpw',{id,pw});await load();toast('Password changed')}}
 async function delItem(itemId){if(confirm('Delete this?')){await api('delete',{itemId});await load()}}
+const table=(heads,body)=>`<div class="scroll"><table class="grid"><thead><tr>${heads.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>`;
+async function loadRow(itemId){const r=await api('row',{itemId}), box=$('#sheetrow');if(!box)return;
+  if(r.all){box.innerHTML=`<input placeholder="Search" oninput="filter(this.value)">`+table(r.heads,r.rows.map(x=>`<tr class="row">${x.map(v=>`<td>${esc(v)}</td>`).join('')}</tr>`).join(''));return}
+  box.innerHTML=table(r.heads,`<tr>${r.heads.map((h,i)=>`<td><input class="cell" data-i="${i}" aria-label="${esc(h)}" value="${esc(r.values[i])}" ${i===r.id||!r.open||!h?'readonly':''}></td>`).join('')}</tr>`)+(r.open?`<small>Slide the table sideways to see all columns.</small><br><button onclick="saveRow('${itemId}')">Save</button>`:'<p>This is closed.</p>')}
+async function saveRow(itemId){const values=[];document.querySelectorAll('.cell').forEach(x=>values[x.dataset.i]=x.value);await api('saveRow',{itemId,values});toast('Saved');await load()}
+function field(q){
+  if(q.type==='SECTION_HEADER'||q.type==='PAGE_BREAK')return `<h2>${esc(q.title)}</h2><p>${esc(q.help)}</p>`;
+  const n='q'+q.id, pick=(t,a)=>a.map(v=>`<label class="opt"><input type="${t}" name="${n}" value="${esc(v)}"> ${esc(v)}</label>`).join('');
+  const box=q.type==='PARAGRAPH_TEXT'?`<textarea name="${n}" rows="4"></textarea>`:q.type==='MULTIPLE_CHOICE'?pick('radio',q.choices):q.type==='CHECKBOX'?pick('checkbox',q.choices):
+    q.type==='SCALE'?pick('radio',Array.from({length:q.hi-q.lo+1},(_,k)=>q.lo+k)):q.type==='LIST'?`<select name="${n}"><option value="">Choose</option>${q.choices.map(v=>`<option>${esc(v)}</option>`).join('')}</select>`:
+    `<input name="${n}" type="${q.type==='DATE'?'date':q.type==='TIME'?'time':'text'}" ${q.fixed?`value="${esc(q.fixed)}" readonly`:''}>`;
+  return `<div class="card q" data-id="${q.id}" data-type="${q.type}"><b>${esc(q.title)}${q.req?' <span class="req">*</span>':''}</b><small>${esc(q.help)}</small>${box}</div>`}
+async function loadForm(itemId){const r=await api('form',{itemId}), box=$('#gform'), i=D.items.find(x=>x.id===itemId);if(!box)return;
+  if(!r){box.innerHTML=`<button onclick="mark('${itemId}')">✅ I have filled it</button>`+frame(i.url.replace(/\{ID\}|%7BID%7D/g,encodeURIComponent(D.me.id)),true);if(!/\{ID\}|%7BID%7D/.test(i.url))prefill(itemId);return}
+  box.innerHTML=(r.filled?'<div class="card done">✅ You have already submitted. Submit again only to send a correction.</div>':'')+r.items.map(field).join('')+`<button onclick="sendForm('${itemId}')">Submit</button>`}
+async function sendForm(itemId){const answers={};document.querySelectorAll('.q').forEach(c=>{
+    const all=[...c.querySelectorAll('[name]')], val=all.filter(x=>!['radio','checkbox'].includes(x.type)||x.checked).map(x=>x.value);
+    answers[c.dataset.id]=c.dataset.type==='CHECKBOX'?val:val[0]||''});
+  await api('submitForm',{itemId,answers});toast('Submitted');await load()}
+async function prefill(itemId){const u=await api('prefill',{itemId}), f=document.querySelector('iframe');if(u&&f&&location.hash==='#item/'+itemId)f.src=embed(u)}
 async function mark(itemId){await api('mark',{itemId});toast('Marked as filled');await load()}
 async function sync(itemId){await api('sync',{itemId});await load()}
 async function answers(itemId){const r=await api('answers',{itemId});
