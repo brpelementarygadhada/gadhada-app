@@ -129,7 +129,7 @@ function render(){
   if(!D){view.innerHTML=token?'<div class="spin"></div><p class="mid"><button class="ghost" onclick="load()">Retry</button> <button class="ghost" onclick="logout()">Log in again</button></p>':
     `<div class="login"><img src="icon.png" alt=""><h1>BLOCK : GADHADA</h1><div class="card"><input id="uid" inputmode="numeric" placeholder="Block / Cluster / School / Teacher ID"><input id="upw" type="password" placeholder="Password" onkeydown="if(event.key==='Enter')login()"><button onclick="login()">Log in</button><button class="ghost" onclick="forgot()">Forgot password</button></div></div>`;return}
   const page=D.me.mustChange?'account':Object.hasOwn(pages,p)?p:'home';
-  $('#menu').innerHTML=menu().map(([k,ic,n])=>`<a href="#${k}" class="${k===page?'on':''}" onclick="document.body.classList.remove('open')"><span>${ic}</span>${n}</a>`).join('')+'<a href="#login" onclick="event.preventDefault();document.body.classList.remove(\'open\');logout()"><span>🚪</span>Log out</a>';
+  $('#menu').innerHTML=menu().map(([k,ic,n])=>`<a href="#${k}" class="${k===page?'on':''}" onclick="document.body.classList.remove('open')"><span>${ic}</span>${n}</a>`).join('')+'<a href="#login" onclick="event.preventDefault();document.body.classList.remove(\'open\');logout()"><span>🚪</span>Log out</a><small style="padding:10px 18px">Version 3</small>';
   $('#who').innerHTML=`<b>${esc(D.me.name)}</b><small>${esc(role())} | ${esc(D.me.id)}<br>${esc(where(D.me))}</small>`;
   const news=D.items.filter(i=>i.type==='news').map(n=>n.title).join('   ✦   '), tk=$('#ticker');
   if(tk.dataset.t!==news){tk.dataset.t=news;tk.textContent=news?'📢 '+news:'BLOCK : GADHADA';tk.style.animationDuration=Math.max(12,news.length/6)+'s'}
