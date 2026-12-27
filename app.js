@@ -129,7 +129,7 @@ function render(){
   if(!D){view.innerHTML=token?'<div class="spin"></div><p class="mid"><button class="ghost" onclick="load()">Retry</button> <button class="ghost" onclick="logout()">Log in again</button></p>':
     `<div class="login"><img src="icon.png" alt=""><h1>BLOCK : GADHADA</h1><div class="card"><input id="uid" inputmode="numeric" placeholder="Block / Cluster / School / Teacher ID"><input id="upw" type="password" placeholder="Password" onkeydown="if(event.key==='Enter')login()"><button onclick="login()">Log in</button><button class="ghost" onclick="forgot()">Forgot password</button></div></div>`;return}
   const page=D.me.mustChange?'account':Object.hasOwn(pages,p)?p:'home';
-  $('#menu').innerHTML=menu().map(([k,ic,n])=>`<a href="#${k}" class="${k===page?'on':''}" onclick="document.body.classList.remove('open')"><span>${ic}</span>${n}</a>`).join('')+'<a href="#login" onclick="event.preventDefault();document.body.classList.remove(\'open\');logout()"><span>🚪</span>Log out</a><small style="padding:10px 18px">Version 3</small>';
+  $('#menu').innerHTML=menu().map(([k,ic,n])=>`<a href="#${k}" class="${k===page?'on':''}" onclick="document.body.classList.remove('open')"><span>${ic}</span>${n}</a>`).join('')+'<a href="#login" onclick="event.preventDefault();document.body.classList.remove(\'open\');logout()"><span>🚪</span>Log out</a><small style="padding:10px 18px">Version 4</small>';
   $('#who').innerHTML=`<b>${esc(D.me.name)}</b><small>${esc(role())} | ${esc(D.me.id)}<br>${esc(where(D.me))}</small>`;
   const news=D.items.filter(i=>i.type==='news').map(n=>n.title).join('   ✦   '), tk=$('#ticker');
   if(tk.dataset.t!==news){tk.dataset.t=news;tk.textContent=news?'📢 '+news:'BLOCK : GADHADA';tk.style.animationDuration=Math.max(12,news.length/6)+'s'}
@@ -141,10 +141,12 @@ async function forgot(){const id=$('#uid').value.trim();if(!id)return toast('Typ
 async function changePw(){await api('password',{old:$('#old').value,pw:$('#pw').value});toast('Password changed');await load();go('home')}
 async function setpw(id){const pw=prompt('New password for '+id);if(pw){await api('setpw',{id,pw});await load();toast('Password changed')}}
 async function delItem(itemId){if(confirm('Delete this?')){await api('delete',{itemId});await load()}}
-const table=(heads,body)=>`<div class="scroll"><table class="grid"><thead><tr>${heads.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>`;
+// Draws every heading row, keeping the sheet's merged cells
+const table=(r,body)=>{const span=(y,x)=>{for(const g of r.merges)if(y>=g.r&&y<g.r+g.rs&&x>=g.c&&x<g.c+g.cs)return y===g.r&&x===g.c?` rowspan="${g.rs}" colspan="${g.cs}"`:null;return''};
+  return `<div class="scroll"><table class="grid"><thead>${r.top.map((row,y)=>`<tr>${row.map((h,x)=>{const a=span(y,x);return a===null?'':`<th${a}>${esc(h)}</th>`}).join('')}</tr>`).join('')}</thead><tbody>${body}</tbody></table></div>`};
 async function loadRow(itemId){const r=await api('row',{itemId}), box=$('#sheetrow');if(!box)return;
-  if(r.all){box.innerHTML=`<input placeholder="Search" oninput="filter(this.value)">`+table(r.heads,r.rows.map(x=>`<tr class="row">${x.map(v=>`<td>${esc(v)}</td>`).join('')}</tr>`).join(''));return}
-  box.innerHTML=table(r.heads,`<tr>${r.heads.map((h,i)=>`<td><input class="cell" data-i="${i}" aria-label="${esc(h)}" value="${esc(r.values[i])}" ${i===r.id||!r.open||!h?'readonly':''}></td>`).join('')}</tr>`)+(r.open?`<small>Slide the table sideways to see all columns.</small><br><button onclick="saveRow('${itemId}')">Save</button>`:'<p>This is closed.</p>')}
+  if(r.all){box.innerHTML=`<input placeholder="Search" oninput="filter(this.value)">`+table(r,r.rows.map(x=>`<tr class="row">${x.map(v=>`<td>${esc(v)}</td>`).join('')}</tr>`).join(''));return}
+  box.innerHTML=table(r,`<tr>${r.heads.map((h,i)=>`<td><input class="cell" data-i="${i}" aria-label="${esc(h)}" value="${esc(r.values[i])}" ${i===r.id||!r.open||!h?'readonly':''}></td>`).join('')}</tr>`)+(r.open?`<small>Slide the table sideways to see all columns.</small><br><button onclick="saveRow('${itemId}')">Save</button>`:'<p>This is closed.</p>')}
 async function saveRow(itemId){const values=[];document.querySelectorAll('.cell').forEach(x=>values[x.dataset.i]=x.value);await api('saveRow',{itemId,values});toast('Saved');await load()}
 function field(q){
   if(q.type==='SECTION_HEADER'||q.type==='PAGE_BREAK')return `<h2>${esc(q.title)}</h2><p>${esc(q.help)}</p>`;

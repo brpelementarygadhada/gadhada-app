@@ -36,3 +36,4 @@ textarea{font:inherit;width:100%;padding:9px 12px;border-radius:9px;border:1px s
 .req{color:var(--co)}input:focus,select:focus,textarea:focus{outline:2px solid var(--co)}input[readonly]{background:var(--cr)}
 .grid{border-collapse:collapse;width:100%}.grid th{background:var(--n);color:#fff;text-align:left;padding:8px 10px;white-space:nowrap}
 .grid td{border:1px solid #d9d3d3;padding:4px 8px;background:#fff;color:#14213d;white-space:nowrap}.grid td input{min-width:90px;margin:0}
+.grid th{white-space:pre-line;border:1px solid #ffffff55;text-align:center;vertical-align:middle}
